@@ -52,23 +52,7 @@ class Collection extends BaseCollection
       }
       return $quantiteEntree - $quantiteSortie;
     }
-
-    private function getRestantCom() {
-      $restantCom = 0;
-      foreach ($this->getCollectionDetails() as $collectionDetail) {
-        if ($q = $collectionDetail->getResteALivrerProduit()) {
-          if($this->getPartMarge()) {
-            $m = (($collectionDetail->getPrixVente() -  $collectionDetail->getPrixAchat()) * $this->getPartMarge() / 100);
-            $restantCom += round($q * $m, 2);
-          } elseif ($this->getDeviseFournisseur()->isPourcentage()) {
-            $restantCom += round(($q * $collectionDetail->getPrixVente() * $collectionDetail->getPrixFournisseur() / 100), 2);
-          }
-        }
-      }
-      return $restantCom;
-    }
-
-
+    
     public function delete(Doctrine_Connection $conn = null)
     {
 
@@ -145,12 +129,15 @@ class Collection extends BaseCollection
       parent::save($conn);
       $montantFacture = 0;
       $montantCommande = 0;
+      $comFacture = 0;
+      $comCommande = 0;
       $deviseId = null;
       $hasFacture = false;
     	foreach ($this->getCollectionLivraisons() as $collectionLivraison) {
     		if ($facture = $collectionLivraison->getFacture()) {
           $hasFacture = true;
           $montantFacture += $facture->getMontant();
+          $comFacture += $collectionLivraison->getTheoreticalMontantCommission();
           $deviseId = $facture->getDeviseMontantId();
 	    		if ($this->getProduction() && $facture->getRelation() != Facture::TYPE_PRODUCTION) {
 	    			$facture->setRelation(Facture::TYPE_PRODUCTION);
@@ -164,6 +151,7 @@ class Collection extends BaseCollection
     	foreach ($this->getCollectionDetails() as $collectionDetail) {
     		if ($commande = $collectionDetail->getCommande()) {
           $montantCommande += $commande->getMontant();
+          $comCommande += $collectionDetail->getTheoreticalMontantCommission();
           if (!$deviseId) {
             $deviseId = $commande->getDeviseMontantId();
           }
@@ -179,7 +167,7 @@ class Collection extends BaseCollection
     		}
     	}
       if ($hasFacture) {
-      	$creditCommande = $this->updateCreditCommande(round($montantCommande - $montantFacture,2), $deviseId);
+      	$creditCommande = $this->updateCreditCommande(round($montantCommande - $montantFacture,2), round($comCommande - $comFacture,2), $deviseId);
        	$creditCommande->save();
       } elseif ($cc = CreditCommandeTable::getInstance()->getByCollectionId($this->getId())) {
         $cc->delete();
@@ -191,7 +179,7 @@ class Collection extends BaseCollection
       $this->setResteALivrer($reste);
     }
 
-    public function updateCreditCommande($montant, $deviseId)
+    public function updateCreditCommande($montant, $com, $deviseId)
     {
       $cc = null;
       if (!$this->isNew()) {
@@ -236,7 +224,7 @@ class Collection extends BaseCollection
       else
       	$creditCommande->setRelation(Facture::TYPE_COLLECTION);
 
-      $creditCommande->setTotalFournisseur($this->getRestantCom());
+      $creditCommande->setTotalFournisseur($com);
 
       if ($this->getDeviseCommercial() && $this->getDeviseFournisseur()->isPourcentage()) {
       	try {
