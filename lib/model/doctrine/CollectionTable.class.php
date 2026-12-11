@@ -62,6 +62,10 @@ class CollectionTable extends Doctrine_Table
                   ->execute();
     }
 
+    public function getByYear($year) {
+      return $this->createQuery('c')->addWhere('c.date_commande >= ?', "$year-01-01")->addWhere('c.date_commande <= ?', "$year-12-31")->execute();
+    }
+
     public function getQualites() {
       return Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc('select distinct qualite from collection_detail');
     }
