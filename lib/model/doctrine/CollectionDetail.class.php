@@ -69,6 +69,16 @@ class CollectionDetail extends BaseCollectionDetail
     }
   }
 
+  public function getTheoreticalMontantCA() {
+    $montant = 0;
+    if ($this->getPiece() && is_numeric($this->getPiece())) {
+    	$montant = $this->getPiece() * $this->getPrix();
+    } elseif ($this->getMetrage() && is_numeric($this->getMetrage())) {
+    	$montant = $this->getMetrage() * $this->getPrix();
+    }
+    return $montant;
+  }
+
   public function getPrixFournisseur() {
     if($this->getCollection()->getPartMarge()) {
         return round((($this->getPrixVente() - $this->getPrixAchat()) * $this->getCollection()->getPartMarge() / 100) / $this->getPrixVente() * 100, 2);
@@ -99,17 +109,13 @@ class CollectionDetail extends BaseCollectionDetail
     }
     $commande->setNumero($this->getCollection()->getNumCommande());
     $commande->setDate($this->getCollection()->getDateCommande());
-	$commande->setColori($this->getColori());
+	  $commande->setColori($this->getColori());
     $commande->setMetrage($this->getMetrage());
     $commande->setPieceCategorie($this->getPieceCategorie());
     $commande->setPiece($this->getPiece());
-    if ($this->getPiece() && is_numeric($this->getPiece())) {
-    	$commande->setMontant($this->getPiece() * $this->getPrix());
-    } elseif ($this->getMetrage() && is_numeric($this->getMetrage())) {
-    	$commande->setMontant($this->getMetrage() * $this->getPrix());
-    } else {
-      $commande->setMontant(0);
-    }
+
+    $commande->setMontant($this->getTheoreticalMontantCA());
+
     $commande->setQualite($this->getCollection()->getQualite());
     $commande->setSituation($this->getCollection()->getSituation());
     if ($this->getCollection()->getProduction())

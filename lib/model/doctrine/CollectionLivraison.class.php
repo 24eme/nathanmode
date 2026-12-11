@@ -105,6 +105,16 @@ class CollectionLivraison extends BaseCollectionLivraison
     }
   }
 
+  public function getTheoreticalMontantCA() {
+    $montant = 0;
+    if ($this->getPiece() && is_numeric($this->getPiece())) {
+    	$montant = $this->getPiece() * $this->getPrix();
+    } elseif ($this->getMetrage() && is_numeric($this->getMetrage())) {
+    	$montant = $this->getMetrage() * $this->getPrix();
+    }
+    return $montant;
+  }
+
   public function save(Doctrine_Connection $conn = null)
   {
   	$facture = $this->updateFacture();
@@ -148,12 +158,7 @@ class CollectionLivraison extends BaseCollectionLivraison
     $facture->setMetrage($this->getMetrage());
     $facture->setPieceCategorie($this->getPieceCategorie());
     $facture->setPiece($this->getPiece());
-    $montant = 0;
-    if ($this->getPiece() && is_numeric($this->getPiece())) {
-    	$montant = $this->getPiece() * $this->getPrix();
-    } elseif ($this->getMetrage() && is_numeric($this->getMetrage())) {
-    	$montant = $this->getMetrage() * $this->getPrix();
-    }
+    $montant = $this->getTheoreticalMontantCA();
     $facture->setMontantTotal($montant);
     if ($escompte = $this->getEscompte()) {
     	$facture->setEscompte($escompte);
