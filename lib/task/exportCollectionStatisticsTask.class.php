@@ -69,8 +69,10 @@ EOF;
         }
       }
       if ($cc = $collection->getCreditCommande()) {
-        $ca += -1* $cc->getMontantTotal();
-        $com += -1* $cc->getTotalFournisseur();
+        if (in_array($cc->getStatut(), array('DEDUITE','EN_ATTENTE','PAYEE'))) {
+          $ca += -1* $cc->getMontantTotal();
+          $com += -1* $cc->getTotalFournisseur();
+        }
       }
       return ['ca' => round($ca,2), 'com' => round($com,2)];
     }
