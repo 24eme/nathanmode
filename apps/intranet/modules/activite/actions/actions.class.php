@@ -58,7 +58,7 @@ class activiteActions extends sfActions
       $this->fournisseurId = ($request->getParameter('fournisseur'))? $request->getParameter('fournisseur') : null;
       $this->clientId = ($request->getParameter('client'))? $request->getParameter('client') : null;
     	$this->produit = ($request->getParameter('produit'))? $request->getParameter('produit') : null;
-      $this->devise = $request->getParameter('devise', 1);
+      $this->devise = $request->getParameter('devise', sfConfig::get('app_devise_dollar') ? 2 : 1);
       $activite = new Activite($from, $to, $this->saison, $this->commercialId, $this->produit);
 
       $this->getResponse()->setContentType('application/csv');
@@ -144,7 +144,7 @@ class activiteActions extends sfActions
   	$to = new DateTime($to);
   	$this->from = clone $from;
   	$this->to = clone $to;
-  	$this->devise = $request->getParameter('devise', 1);
+    $this->devise = $request->getParameter('devise', sfConfig::get('app_devise_dollar') ? 2 : 1);
 
   	$this->client = ($cId = $request->getParameter('client'))? ClientTable::getInstance()->find($cId) : null;
   	$this->fournisseur = ($fId = $request->getParameter('fournisseur'))? FournisseurTable::getInstance()->find($fId) : null;
