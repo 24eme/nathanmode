@@ -206,7 +206,7 @@
                         <div class="col-3">
                             <?php
                                 if (($pcs + $pcsNA) > 0 && ($pcs2 + $pcsNA) > 0):
-                                    $diff = ($pcs + $pcsNA) / ($pcs2 + $pcs2NA);
+                                    $diff = (($pcs2 + $pcs2NA) != 0)? ($pcs + $pcsNA) / ($pcs2 + $pcs2NA) : 0;
                                     if ($diff > 1):
                             ?>
                                 <small class="text-success font-italic fw-bold">+&nbsp;<?php echo number_format(($diff - 1) * 100, 0, ',', '&nbsp;') ?>%</small>
