@@ -34,7 +34,7 @@ class Activite
 			LEFT JOIN client c ON b.client_id = c.id
 			LEFT JOIN fournisseur f ON b.fournisseur_id = f.id
 			LEFT JOIN commercial co ON b.commercial_id = co.id
-			WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0".$where." ORDER BY b.id DESC";
+			WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0 AND b.relation != 'Coupe'".$where." ORDER BY b.id DESC";
 		$reqCredit = "SELECT DATE_FORMAT(b.date, '%d/%m/%Y') as 'Date', 'Note de credit' as Flux, s.libelle as Saison, REPLACE(c.raison_sociale, ',', ' ') as Client, REPLACE(CONCAT(f.raison_sociale, ' ', f.prenom), ',', ' ') as Fournisseur, REPLACE(CONCAT(co.nom, ' ', co.prenom), ',', ' ') as Commerical, REPLACE(REPLACE(b.numero, 'Commande : ', ''), ',', ' ') as 'Num commande', NULL as Colori, REPLACE(b.qualite, ',', ' ') as Qualite, b.statut as Situation, REPLACE(b.piece_categorie, ',', ' ') as 'Categorie piece', (-1 * b.piece) as 'Nb piece', (-1 * b.metrage) as MTS, (-1 * b.montant_total) as 'CA', (-1 * b.total_fournisseur) as 'COM'
 			FROM bon b
 			LEFT JOIN saison s ON b.saison_id = s.id
@@ -106,7 +106,7 @@ class Activite
 			$resultCredit[$item['categorie']] = ($item['montant'])? $item['montant']*-1 : 0;
 		}
 
-		$reqFacture = "SELECT b.piece_categorie as categorie, SUM(b.piece) as montant FROM commande b WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0".$where." GROUP BY categorie";
+		$reqFacture = "SELECT b.piece_categorie as categorie, SUM(b.piece) as montant FROM commande b WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0 AND b.relation != 'Coupe'".$where." GROUP BY categorie";
 		$items = Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc($reqFacture);
 		$resultFacture = array();
 		foreach ($items as $item) {
@@ -124,7 +124,7 @@ class Activite
 
 	public function getDetails($devise = 1, $client = null, $fournisseur = null) {
 		$where = $this->getConditions($client, $fournisseur);
-		$reqFacture = "SELECT 1 as coef, s.libelle, b.qualite, sum(b.metrage) as metrage, sum(b.piece) as piece, sum(b.montant) as montant FROM commande b INNER JOIN saison s ON b.saison_id = s.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0".$where." GROUP BY s.libelle, b.qualite";
+		$reqFacture = "SELECT 1 as coef, s.libelle, b.qualite, sum(b.metrage) as metrage, sum(b.piece) as piece, sum(b.montant) as montant FROM commande b INNER JOIN saison s ON b.saison_id = s.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0 AND b.relation != 'Coupe'".$where." GROUP BY s.libelle, b.qualite";
 		$reqCredit = "SELECT -1 as coef, s.libelle, b.qualite, sum(b.metrage) as metrage, sum(b.piece) as piece, sum(b.montant_total) as montant FROM bon b INNER JOIN saison s ON b.saison_id = s.id WHERE b.type != 'Facture' AND b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant_total > 0".$where." GROUP BY s.libelle, b.qualite";
 
 		$result = array_merge(Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc($reqFacture), Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc($reqCredit));
@@ -134,7 +134,7 @@ class Activite
 
 	public function getMontantByClient() {
 		$reqGlobal = "SELECT c.id as id, c.raison_sociale as client FROM client c ORDER BY client ASC";
-		$reqFacture = "SELECT c.id as id, c.raison_sociale as client, SUM(b.montant) as montant FROM commande b JOIN client c ON b.client_id = c.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant > 0 GROUP BY b.client_id";
+		$reqFacture = "SELECT c.id as id, c.raison_sociale as client, SUM(b.montant) as montant FROM commande b JOIN client c ON b.client_id = c.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant > 0 AND b.relation != 'Coupe' GROUP BY b.client_id";
 		$reqCredit = "SELECT c.id as id, c.raison_sociale as client, SUM(b.montant_total) as montant FROM bon b JOIN client c ON b.client_id = c.id WHERE b.type != 'Facture' AND b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant_total > 0 GROUP BY b.client_id";
 
 		$resultGlobal = Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc($reqGlobal);
@@ -155,7 +155,7 @@ class Activite
 
 	public function getMontantByGlobal() {
 		$reqGlobal = "SELECT CONCAT(b.saison_id, b.client_id, b.fournisseur_id, b.qualite, b.metrage) as id, s.libelle as saison, c.raison_sociale as client, f.raison_sociale as fournisseur, b.qualite as qualite, b.metrage as metrage FROM commande b JOIN client c ON b.client_id = c.id JOIN saison s ON b.saison_id = s.id JOIN fournisseur f ON b.fournisseur_id = f.id";
-		$reqFacture = "SELECT CONCAT(b.saison_id, b.client_id, b.fournisseur_id, b.qualite, b.metrage) as id, s.libelle as saison, c.raison_sociale as client, f.raison_sociale as fournisseur, b.qualite as qualite, b.metrage as metrage, SUM(b.montant) as montant FROM commande b JOIN client c ON b.client_id = c.id JOIN saison s ON b.saison_id = s.id JOIN fournisseur f ON b.fournisseur_id = f.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant > 0 GROUP BY id";
+		$reqFacture = "SELECT CONCAT(b.saison_id, b.client_id, b.fournisseur_id, b.qualite, b.metrage) as id, s.libelle as saison, c.raison_sociale as client, f.raison_sociale as fournisseur, b.qualite as qualite, b.metrage as metrage, SUM(b.montant) as montant FROM commande b JOIN client c ON b.client_id = c.id JOIN saison s ON b.saison_id = s.id JOIN fournisseur f ON b.fournisseur_id = f.id WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant > 0 AND b.relation != 'Coupe' GROUP BY id";
 		$reqCredit = "SELECT CONCAT(b.saison_id, b.client_id, b.fournisseur_id, b.qualite, b.metrage) as id, s.libelle as saison, c.raison_sociale as client, f.raison_sociale as fournisseur, b.qualite as qualite, b.metrage as metrage, SUM(b.montant_total) as montant FROM bon b JOIN client c ON b.client_id = c.id JOIN saison s ON b.saison_id = s.id JOIN fournisseur f ON b.fournisseur_id = f.id WHERE b.type != 'Facture' AND b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = 1 AND b.montant_total > 0 GROUP BY id";
 
 		$resultGlobal = Doctrine_Manager::getInstance()->getCurrentConnection()->fetchAssoc($reqGlobal);
@@ -201,7 +201,7 @@ class Activite
 	}
 
 	protected function getTotalCalcule($field, $devise, $where) {
-		$reqFacture = "SELECT SUM(b.$field) as montant FROM commande b WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0".$where;
+		$reqFacture = "SELECT SUM(b.$field) as montant FROM commande b WHERE b.date <= '".$this->to."' AND b.date >= '".$this->from."' AND b.devise_montant_id = ".$devise." AND b.montant > 0 AND b.relation != 'Coupe'".$where;
 		if ($field == 'montant') {
 			$field .= '_total';
 		}
